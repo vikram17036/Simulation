@@ -3,8 +3,11 @@
 import json
 import logging
 import sys
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, Optional
+from logging.handlers import RotatingFileHandler
 
 from app.models.schemas import LogEntry
 
@@ -20,12 +23,29 @@ class StructuredLogger:
         # Remove existing handlers
         self.logger.handlers.clear()
         
+        # Get log file path from environment or use default
+        log_dir = Path(os.getenv("LOG_DIR", "./logs"))
+        log_dir.mkdir(exist_ok=True)
+        
+        log_file = log_dir / os.getenv("LOG_FILE", "property_agent.log")
+        
         # Create console handler with JSON formatter
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(JSONFormatter())
-        self.logger.addHandler(handler)
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(JSONFormatter())
+        self.logger.addHandler(console_handler)
+        
+        # Create file handler with rotating logs (max 10MB, keep 5 backups)
+        file_handler = RotatingFileHandler(
+            log_file,
+            maxBytes=10 * 1024 * 1024,  # 10MB
+            backupCount=5,
+            encoding='utf-8'
+        )
+        file_handler.setFormatter(JSONFormatter())
+        self.logger.addHandler(file_handler)
         
         self._log_entries: list[LogEntry] = []
+        self.log_file_path = log_file
     
     def info(self, node: str, message: str, data: Optional[Dict[str, Any]] = None) -> LogEntry:
         """Log info message."""

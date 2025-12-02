@@ -47,4 +47,8 @@ htmlcov/
 
 # Logs
 *.log
+logs/
+
+# Data (created by Docker)
+data/
 

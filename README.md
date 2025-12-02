@@ -81,6 +81,42 @@ OPENAI_API_KEY=your_api_key_here
 
 ## Running the Server
 
+### Option 1: Docker (Recommended)
+
+**Using Docker Compose:**
+```bash
+# Build and start the container
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop the container
+docker-compose down
+```
+
+**Using Docker directly:**
+```bash
+# Build the image
+docker build -t property-management-agent .
+
+# Run the container
+docker run -d \
+  -p 8000:8000 \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/logs:/app/logs \
+  --env-file .env \
+  --name property-agent \
+  property-management-agent
+```
+
+**Environment Variables:**
+- Copy `env.template` to `.env` and configure
+- Or pass via `--env-file .env` in docker run
+- Or set in `docker-compose.yml` environment section
+
+### Option 2: Local Development
+
 Start the FastAPI server:
 
 ```bash

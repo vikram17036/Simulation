@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  property-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: property-management-agent
+    ports:
+      - "8000:8000"
+    environment:
+      # Database
+      - DATABASE_URL=sqlite+aiosqlite:///./data/property_agent.db
+      # Retry Configuration
+      - MAX_RETRIES=3
+      - BACKOFF_BASE=2.0
+      - INITIAL_DELAY=1.0
+      # LLM Configuration (optional)
+      - USE_LLM=${USE_LLM:-false}
+      - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.0}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      # Make.com Integration
+      - MAKE_WEBHOOK_URL=${MAKE_WEBHOOK_URL:-}
+      - MAKE_API_KEY=${MAKE_API_KEY:-}
+      # Logfire Integration (optional)
+      - ENABLE_LOGFIRE=${ENABLE_LOGFIRE:-false}
+      - LOGFIRE_TOKEN=${LOGFIRE_TOKEN:-}
+      # Logging
+      - LOG_DIR=./logs
+      - LOG_FILE=property_agent.log
+    volumes:
+      # Persist database and logs
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+

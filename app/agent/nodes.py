@@ -217,6 +217,7 @@ async def ordering_handler(state: Dict[str, Any]) -> Dict[str, Any]:
 async def unknown_handler(state: Dict[str, Any]) -> Dict[str, Any]:
     """
     Handle unknown/unrecognized intents.
+    Detects greetings and provides conversational responses for voice interactions.
     
     Args:
         state: Current agent state
@@ -228,22 +229,51 @@ async def unknown_handler(state: Dict[str, Any]) -> Dict[str, Any]:
     agent_state.current_node = "unknown_handler"
     agent_state.add_transition(state.get("current_node", "classify_intent"), "unknown_handler")
     
+    message_lower = agent_state.message.lower().strip()
+    
+    # Detect greetings and conversational phrases
+    greeting_keywords = ["hi", "hello", "hey", "good morning", "good afternoon", "good evening", "greetings"]
+    acknowledgment_keywords = ["okay", "ok", "thanks", "thank you", "sure", "yes", "yeah", "alright"]
+    is_greeting = any(keyword in message_lower for keyword in greeting_keywords)
+    is_acknowledgment = any(keyword in message_lower for keyword in acknowledgment_keywords)
+    
     logger.warning(
         "unknown_handler",
         "Unrecognized intent, using default handler",
-        {"intent": agent_state.intent, "message": agent_state.message}
+        {
+            "intent": agent_state.intent, 
+            "message": agent_state.message,
+            "is_greeting": is_greeting,
+            "is_acknowledgment": is_acknowledgment
+        }
     )
     
     # Simulate processing
     await asyncio.sleep(0.3)
     
-    agent_state.output = (
-        "Thank you for your message. "
-        "I'm not sure how to handle this request. "
-        "Please contact our support team directly for assistance, "
-        "or try rephrasing your request as a booking, maintenance, or ordering request."
-    )
+    # Provide conversational responses based on message type
+    if is_greeting:
+        agent_state.output = (
+            "Hello! I'm here to help you with property management requests. "
+            "How can I assist you today? You can ask me about booking a viewing, "
+            "reporting maintenance issues, or ordering supplies."
+        )
+    elif is_acknowledgment:
+        agent_state.output = (
+            "You're welcome! Is there anything else I can help you with? "
+            "I can assist with bookings, maintenance requests, or ordering items."
+        )
+    else:
+        # For other unrecognized messages, provide helpful guidance
+        agent_state.output = (
+            "I'm here to help with property management requests. "
+            "You can ask me about booking a property viewing, reporting maintenance issues, "
+            "or ordering supplies like replacement windows or doors. "
+            "What would you like to do today?"
+        )
+    
     agent_state.metadata["handled_by"] = "unknown_handler"
+    agent_state.metadata["message_type"] = "greeting" if is_greeting else ("acknowledgment" if is_acknowledgment else "general")
     
     return agent_state.model_dump()
 

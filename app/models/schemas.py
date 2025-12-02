@@ -14,6 +14,10 @@ class TenantRequest(BaseModel):
         max_length=1000,
         description="Tenant message to process"
     )
+    tenant_id: Optional[str] = Field(
+        default=None,
+        description="Optional tenant identifier"
+    )
     
     @field_validator('message')
     @classmethod
@@ -82,10 +86,30 @@ class AgentStateResponse(BaseModel):
 class AgentResponse(BaseModel):
     """Response model for agent execution."""
     
+    request_id: str = Field(..., description="Unique request identifier")
     output: str = Field(..., description="Final agent output")
     logs: List[LogEntry] = Field(..., description="Structured log entries")
     state_transitions: List[StateTransitionResponse] = Field(..., description="State transitions")
     final_state: AgentStateResponse = Field(..., description="Final agent state")
+    
+    class Config:
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
+
+
+class RequestStatusResponse(BaseModel):
+    """Request status response model."""
+    
+    request_id: str
+    tenant_id: Optional[str]
+    message: str
+    intent: str
+    status: str  # pending, processing, completed, failed
+    output: Optional[str]
+    metadata: Dict[str, Any]
+    created_at: datetime
+    updated_at: datetime
     
     class Config:
         json_encoders = {
